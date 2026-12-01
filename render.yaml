@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: convenience-store-shelf-master
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true

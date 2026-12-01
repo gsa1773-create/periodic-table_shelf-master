@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>편의점 진열대 마스터 — 교사(마스터) 화면</title>
+  <link rel="stylesheet" href="/css/theme.css?v=3" />
+  <link rel="stylesheet" href="/css/master.css?v=3" />
+</head>
+<body class="master-body">
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- 상단 편의점 간판 헤더 -->
+  <header class="store-header">
+    <div class="store-header-inner">
+      <div class="brand-group">
+        <div class="brand-emblem">7</div>
+        <div class="brand-titles">
+          <h1>편의점 진열대 마스터</h1>
+          <div class="brand-subtitle">중학교 과학 · 주기율표 단원 도입 활동</div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="student-count-pill">
+          <span>🧑‍🎓 접속 학생</span>
+          <strong id="headerStudentCount">0명</strong>
+        </div>
+        <button id="btnMute" class="btn btn-cream btn-sm" title="소리 켜기/끄기">🔊 소리 ON</button>
+        <button id="btnFullscreen" class="btn btn-cream btn-sm" title="전체화면 전환">⛶ 전체화면</button>
+        <button id="btnResetLobby" class="btn btn-red btn-sm" title="대기실로 초기화">↺ 초기화</button>
+      </div>
+    </div>
+    <div class="seven-stripe"></div>
+  </header>
+
+  <main class="master-main">
+    <!-- ==================== 1. 대기실 화면 ==================== -->
+    <section id="viewLobby" class="view-panel">
+      <div class="lobby-grid">
+        <div class="card qr-panel">
+          <div>
+            <div class="qr-badge">📱 스마트폰으로 스캔해서 입장!</div>
+            <h2 style="margin: 4px 0 0; font-size: 1.5rem;">학교 매점 입장 QR</h2>
+          </div>
+
+          <div class="qr-frame">
+            <img id="qrImage" alt="학생 접속 QR코드" />
+          </div>
+
+          <div class="join-url-box" id="joinUrlText">주소 불러오는 중...</div>
+
+          <div id="serverStatusBar" class="tunnel-status-bar state-connecting">
+            <span class="status-led" aria-hidden="true"></span>
+            <span id="serverStatusText">서버 연결 중...</span>
+          </div>
+
+          <button id="btnCopyUrl" class="btn btn-cream btn-sm" style="width: 100%; margin-top: 8px;">📋 학생 접속 주소 복사</button>
+
+          <p style="font-size: 0.84rem; color: var(--ink-soft); font-weight: 700; margin: 10px 0 0; line-height: 1.45;">
+            퀴즈앤·카훗처럼 스마트폰 카메라로 QR을 스캔하면<br />와이파이·모바일 데이터 어디서나 즉시 입장됩니다!
+          </p>
+        </div>
+
+        <div class="card roster-panel">
+          <div>
+            <div class="roster-header">
+              <h2>🏪 실시간 입장 학생 (<span id="lobbyCount">0</span>명)</h2>
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="color: var(--ink-soft); font-weight: 700;">가로 모드로 플레이하면 더 잘 보여요!</span>
+                <button id="btnKickAll" type="button" class="btn btn-red btn-sm lobby-kick-all-btn" title="모든 참여자 내보내기">🚫 전체 추방</button>
+              </div>
+            </div>
+
+            <div id="rosterGrid" class="roster-grid">
+              <div class="empty-roster">
+                아직 입장한 학생이 없습니다.<br />
+                왼쪽 QR코드를 스마트폰 카메라로 스캔해 입장해 주세요!
+              </div>
+            </div>
+          </div>
+
+          <div class="lobby-actions">
+            <div class="grid-mode-bar">
+              <span class="grid-mode-label">📐 진열대 규격:</span>
+              <div class="grid-mode-options">
+                <button type="button" id="btnMode8x4" class="mode-option-btn" data-grid-mode="8x4">
+                  📦 8열 × 4행 (총 32개 · 종류당 8개)
+                </button>
+                <button type="button" id="btnMode8x3" class="mode-option-btn active" data-grid-mode="8x3">
+                  ✅ 8열 × 3행 (총 24개 · 종류당 6개)
+                </button>
+              </div>
+            </div>
+
+            <div class="lobby-start-row">
+              <button id="btnStartStage1" class="btn btn-orange btn-lg">
+                🎲 스테이지 1 시작 (게임 안내 → 마구잡이 진열)
+              </button>
+              <button id="btnStartStage2Direct" class="btn btn-green btn-sm">
+                ✨ 스테이지 2 바로 시작 (체계적 진열)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 1.5 게임 소개 (룰 & 상품 아이콘 안내) 화면 ==================== -->
+    <section id="viewIntro" class="view-panel hidden">
+      <div class="card intro-card">
+        <div style="text-align: center;">
+          <span class="stage-pill stage-2">📖 게임 방법 &amp; 상품 종류 안내</span>
+          <h2 style="margin: 8px 0 4px; font-size: 2.15rem;">우리 매점에는 4가지 종류의 상품이 있어요!</h2>
+          <p id="introSubtext" style="margin: 0; font-size: 1.08rem; font-weight: 700; color: var(--ink-soft);">
+            각 종류마다 6개씩(총 24개) 상품이 진열되어 있고, 새 게임마다 가격이 새롭게 랜덤 배정됩니다!
+          </p>
+        </div>
+
+        <div id="introCategoryGrid" class="intro-cat-grid"></div>
+
+        <div class="intro-rules-strip">
+          <div class="intro-rule-step">
+            <strong>1️⃣ 상품 터치로 가격 확인</strong>
+            진열대에는 상품 그림만 보이고 가격은 숨겨져 있어요. 상품을 터치하면 종류와 가격이 크게 보입니다!
+          </div>
+          <div class="intro-rule-step">
+            <strong>2️⃣ 장바구니 담기 (터치 또는 드래그)</strong>
+            미션에 맞는 상품을 찾으면 <b>[장바구니 담기]</b>를 누르거나 오른쪽 아래 장바구니로 드래그하세요!
+          </div>
+          <div class="intro-rule-step">
+            <strong>3️⃣ 제한시간 15초 · 누적 시간 대결</strong>
+            빠르게 담을수록 유리해요! 시간 안에 못 담으면 <b>20.00초 페널티</b>가 적용됩니다.
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: center; gap: 14px; align-items: center;">
+          <button id="btnIntroToStage1" class="btn btn-orange btn-lg">▶ 스테이지 1 진열대로 입장!</button>
+          <button id="btnIntroBackLobby" class="btn btn-cream btn-sm">← 대기실로</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 게임 진행 화면 ==================== -->
+    <section id="viewGame" class="view-panel hidden">
+      <div class="game-layout">
+        <div class="game-center">
+          <!-- 중앙 상단 HUD -->
+          <div class="card hud-top">
+            <div class="stage-round-stack">
+              <span id="stageBadge" class="stage-pill stage-1">STAGE 1 · 마구잡이 진열</span>
+              <div id="roundIndicator" class="round-indicator">ROUND 0 / 8</div>
+            </div>
+
+            <div class="mission-banner">
+              <div class="mission-label">🔎 이번 라운드 미션</div>
+              <div id="missionText" class="mission-text">선생님이 라운드를 시작하면 미션이 공개됩니다!</div>
+            </div>
+
+            <div class="timer-box">
+              <div id="timerValue" class="timer-value">15.0초</div>
+              <div class="timer-bar-track">
+                <div id="timerBarFill" class="timer-bar-fill"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 중앙 6x4 (24칸) 진열대 보드 -->
+          <div class="card shelf-stage-card">
+            <div class="shelf-progress-row">
+              <div id="shelfRuleCaption" style="font-family: var(--font-display); font-size: 1.15rem;">
+                🏪 6열 × 4행 매점 진열대 (총 24종 상품)
+              </div>
+              <div class="solved-pill">
+                정답 제출: <strong id="solvedCountText">0 / 0명</strong>
+              </div>
+            </div>
+
+            <div class="master-shelf-wrap">
+              <div id="masterShelfGrid" class="master-shelf-grid rows-3"></div>
+              <div id="masterStage2Board" class="master-stage2-board hidden">
+                <div class="master-axis-top-label">◀━━━ 가로축: 상품 종류 (세로 2줄씩 같은 종류) ━━━▶</div>
+                <div class="master-stage2-body">
+                  <div class="master-price-axis">
+                    <span>가격<br/>저렴함</span>
+                    <div class="master-price-axis-arrow"></div>
+                    <span>비쌈</span>
+                  </div>
+                  <div id="masterColumnsGrid" class="master-columns-grid"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 라운드 종료 시 정답 상품 정보 토스트 -->
+            <div id="answerRevealToast" class="answer-reveal-toast hidden">
+              <div id="answerRevealThumb" class="answer-reveal-thumb"></div>
+              <div>
+                <div style="font-size: 0.86rem; font-weight: 700; color: var(--ink-soft);">정답 상품 공개!</div>
+                <div id="answerRevealTitle" style="font-family: var(--font-display); font-size: 1.3rem;"></div>
+                <div id="answerRevealMeta" style="font-family: var(--font-display); color: var(--seven-red); font-size: 1.05rem;"></div>
+              </div>
+            </div>
+
+            <!-- 스테이지 준비 / 카운트다운 오버레이 -->
+            <div id="shelfOverlay" class="shelf-overlay hidden">
+              <div id="overlayReadyCard" class="overlay-card hidden">
+                <span id="readyStagePill" class="stage-pill stage-1" style="margin: 0 auto 12px;">STAGE 1</span>
+                <h2 id="readyTitle" style="margin: 0 0 10px; font-size: 2rem;">마구잡이 진열대 도전!</h2>
+                <p id="readyDesc" style="font-size: 1.18rem; line-height: 1.6; margin: 0 0 20px; font-weight: 700;"></p>
+                <button id="btnOverlayStartRound" class="btn btn-orange btn-lg">▶ 1라운드 시작 (3·2·1)</button>
+              </div>
+              <div id="overlayCountdown" class="countdown-big hidden">3</div>
+            </div>
+          </div>
+
+          <!-- 하단 교사 컨트롤 바 -->
+          <div class="card game-bottom-bar">
+            <div id="controlHint" class="control-hint">교사가 버튼을 눌러야 다음 라운드 3·2·1 카운트다운이 시작됩니다.</div>
+            <div style="display: flex; gap: 10px;">
+              <button id="btnEndRoundEarly" class="btn btn-red hidden">⏹ 라운드 즉시 마감</button>
+              <button id="btnNextRound" class="btn btn-green btn-lg">▶ 다음 라운드 시작</button>
+              <button id="btnShowMidResult" class="btn btn-orange btn-lg hidden">🏆 1~4라운드 중간 순위 공개</button>
+              <button id="btnShowStageResult" class="btn btn-orange btn-lg hidden">🎉 1~8라운드 최종 순위 시상식</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 우측 사이드바: 실시간 정답자 순위표 -->
+        <aside class="card leaderboard-sidebar">
+          <div class="sidebar-title">
+            <h3>⚡ 실시간 정답 순위표</h3>
+            <span id="sidebarStatusBadge" style="font-family: var(--font-display); color: var(--seven-green);">대기 중</span>
+          </div>
+
+          <div class="lb-table-head">
+            <span>순위</span>
+            <span>닉네임</span>
+            <span style="text-align: right;">소요시간</span>
+          </div>
+
+          <div id="roundLbList" class="lb-list">
+            <div style="text-align: center; padding: 40px 10px; color: var(--ink-soft); font-weight: 700;">
+              라운드가 시작되면<br />정답자가 실시간으로 표시됩니다!
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 중간 및 최종 시상식 화면 ==================== -->
+    <section id="viewCeremony" class="view-panel hidden">
+      <div class="card ceremony-card" style="flex: 1; justify-content: space-between;">
+        <!-- 실수 방지를 위해 우측 상단 구석에 배치한 대기실로 버튼 -->
+        <button id="btnBackToLobbyFromCeremony" type="button" class="btn btn-cream btn-sm corner-safety-btn">🏠 대기실로</button>
+
+        <div class="ceremony-title">
+          <span id="ceremonyStageBadge" class="stage-pill stage-1">STAGE 1</span>
+          <h2 id="ceremonyHeading">🏆 1~4라운드 중간 순위 공개!</h2>
+          <div id="ceremonySubtext" style="font-size: 1rem; font-weight: 700; color: var(--ink-soft);">
+            누적 시간이 가장 적은 학생이 1위입니다! (미제출 시 20.00초 페널티)
+          </div>
+        </div>
+
+        <div id="podiumWrap" class="podium-wrap"></div>
+
+        <!-- 4등부터 꼴찌까지 모든 참여자 한눈에 다단 그리드 -->
+        <div class="rank-rest-section">
+          <div id="ceremonyRestGrid" class="rank-rest-grid"></div>
+        </div>
+
+        <div style="display: flex; gap: 14px; flex-wrap: wrap; justify-content: center;">
+          <button id="btnResumeRound5" class="btn btn-green btn-lg hidden">▶ 5라운드 시작하기 (3·2·1)</button>
+          <button id="btnGoStage2" class="btn btn-green btn-lg hidden">✨ 스테이지 2 시작 (체계적 진열)</button>
+          <button id="btnGoComparison" class="btn btn-orange btn-lg hidden">📊 스테이지 1 vs 2 비교 결과 보기!</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. 스테이지 1 vs 2 최종 비교 화면 ==================== -->
+    <section id="viewComparison" class="view-panel hidden">
+      <div class="card" style="padding: 26px 32px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 20px;">
+        <div style="text-align: center;">
+          <span class="stage-pill stage-2">🧪 실험 결과 분석</span>
+          <h2 style="margin: 8px 0 4px; font-size: 2.35rem;">마구잡이 진열 vs 체계적 진열 — 시간 비교!</h2>
+          <p style="margin: 0; color: var(--ink-soft); font-size: 1.1rem; font-weight: 700;">
+            우리 반 전체 학생이 8라운드 동안 상품을 찾는 데 걸린 총 소요 시간을 비교해 보아요.
+          </p>
+        </div>
+
+        <div class="comparison-grid">
+          <!-- 비교 막대 그래프 -->
+          <div class="card chart-card">
+            <h3 style="margin: 0 0 6px; font-size: 1.45rem;">📊 전체 학생 총 소요 시간 비교</h3>
+            <div class="bar-chart-area">
+              <div class="bar-column">
+                <div id="compS1TotalLabel" class="bar-value-label">0.00초</div>
+                <div id="compS1Bar" class="bar-rect stage1" style="height: 20%;">STAGE 1</div>
+              </div>
+              <div class="bar-column">
+                <div id="compS2TotalLabel" class="bar-value-label">0.00초</div>
+                <div id="compS2Bar" class="bar-rect stage2" style="height: 20%;">STAGE 2</div>
+              </div>
+            </div>
+            <div class="bar-caption-row">
+              <div class="bar-caption">
+                <div>스테이지 1 (마구잡이)</div>
+                <small id="compS1Sub" style="color: var(--ink-soft); font-family: var(--font-body);">1인 평균 0.00초</small>
+              </div>
+              <div class="bar-caption">
+                <div>스테이지 2 (체계적 정리)</div>
+                <small id="compS2Sub" style="color: var(--ink-soft); font-family: var(--font-body);">1인 평균 0.00초</small>
+              </div>
+            </div>
+          </div>
+
+          <!-- 단축 시간 강조 카드 + 주기율표 연결 카드 -->
+          <div class="insight-stack">
+            <div class="card saved-highlight-card">
+              <div style="font-family: var(--font-display); font-size: 1.25rem;">⚡ 체계적으로 정리했더니 단축된 시간</div>
+              <div id="compSavedTotal" class="saved-big-num">0.00초 단축!</div>
+              <div id="compReductionPct" style="font-family: var(--font-display); font-size: 1.4rem; color: var(--seven-green);">
+                약 0.0% 더 빨라졌어요!
+              </div>
+              <div class="saved-sub-stats">
+                <div class="mini-stat">
+                  <div class="mini-stat-label">1인당 평균 단축 시간</div>
+                  <div id="compSavedPerPlayer" class="mini-stat-val">0.00초</div>
+                </div>
+                <div class="mini-stat">
+                  <div class="mini-stat-label">라운드당 평균 시간 변화</div>
+                  <div id="compPerRoundDiff" class="mini-stat-val">0.0초 → 0.0초</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card periodic-lesson-card">
+              <h3>🔬 오늘 배울 '주기율표'와 어떤 점이 같을까요?</h3>
+              <p>
+                비슷한 <strong>성질(상품 종류)</strong>끼리 세로줄(<strong>족</strong>)로 묶고,
+                <strong>규칙적인 순서(가격)</strong>대로 가로·세로(<strong>주기</strong>)에 배치하니
+                원하는 상품을 순식간에 찾을 수 있었죠!<br />
+                수많은 원소도 이처럼 성질과 순서대로 정리해 놓은 표가 바로 <strong>주기율표</strong>랍니다!
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: center; gap: 14px;">
+          <button id="btnPlayAgainKeep" class="btn btn-green btn-lg">🔄 학생 유지하고 대기실로</button>
+          <button id="btnPlayAgainClear" class="btn btn-cream">🧹 새 수업 시작 (전체 초기화)</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/shared/products.js?v=3"></script>
+  <script src="/js/illustrations.js?v=3"></script>
+  <script src="/js/sound.js?v=3"></script>
+  <script src="/js/master.js?v=3"></script>
+</body>
+</html>

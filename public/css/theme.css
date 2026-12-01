@@ -1,0 +1,217 @@
+@import url('https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap');
+
+:root {
+  /* Good Pizza, Great Pizza 따뜻한 일러스트 톤 */
+  --cream-bg: #FFF8EE;
+  --cream-card: #FFFDF8;
+  --cream-warm: #FDEFD8;
+  --wood-light: #E8C08E;
+  --wood-mid: #C9915B;
+  --wood-dark: #9B6435;
+  --ink: #4A2E1B;
+  --ink-soft: #7A5840;
+
+  /* 학교 매점 세븐일레븐 시그니처 3색 포인트 */
+  --seven-green: #008061;
+  --seven-orange: #F47B20;
+  --seven-red: #E61E2A;
+
+  /* 카테고리 컬러 */
+  --cat-snack: #F47B20;
+  --cat-drink: #008061;
+  --cat-ramen: #E61E2A;
+  --cat-icecream: #3B82F6;
+
+  /* 메달 컬러 */
+  --gold: #F5B82E;
+  --silver: #B4BDC7;
+  --bronze: #CD7F4B;
+
+  --radius-lg: 22px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+  --border-ink: 3px solid var(--ink);
+  --shadow-ink: 0 5px 0 var(--ink);
+  --shadow-ink-sm: 0 3px 0 var(--ink);
+
+  --font-display: 'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-body: 'Gowun Dodum', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+}
+
+* {
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+select,
+textarea {
+  -webkit-appearance: none;
+  appearance: none;
+  font-family: inherit;
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--cream-bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-text-size-adjust: 100%;
+  background-image:
+    radial-gradient(rgba(201, 145, 91, 0.14) 1.5px, transparent 1.5px),
+    radial-gradient(rgba(0, 128, 97, 0.06) 1.5px, transparent 1.5px);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+}
+
+/* 세븐일레븐 시그니처 3색 라인 */
+.seven-stripe {
+  height: 10px;
+  width: 100%;
+  background: linear-gradient(
+    to bottom,
+    var(--seven-orange) 0%,
+    var(--seven-orange) 33.3%,
+    var(--seven-green) 33.3%,
+    var(--seven-green) 66.6%,
+    var(--seven-red) 66.6%,
+    var(--seven-red) 100%
+  );
+  border-bottom: 2.5px solid var(--ink);
+}
+
+/* 아기자기한 2D 일러스트 버튼 */
+.btn {
+  -webkit-appearance: none;
+  appearance: none;
+  font-family: var(--font-display);
+  border: var(--border-ink);
+  border-radius: var(--radius-md);
+  -webkit-border-radius: var(--radius-md);
+  box-shadow: var(--shadow-ink);
+  padding: 12px 22px;
+  font-size: 1.15rem;
+  line-height: 1.2;
+  cursor: pointer;
+  display: -webkit-inline-flex;
+  display: inline-flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+  color: #FFFFFF;
+  background-color: var(--seven-green);
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.btn:hover:not(:disabled) {
+  filter: brightness(1.05);
+  transform: translateY(-2px);
+  box-shadow: 0 7px 0 var(--ink);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-orange { background: var(--seven-orange); }
+.btn-green { background: var(--seven-green); }
+.btn-red { background: var(--seven-red); }
+.btn-cream { background: var(--cream-card); color: var(--ink); }
+.btn-blue { background: #2563EB; }
+
+.btn-lg {
+  font-size: 1.45rem;
+  padding: 16px 32px;
+  border-radius: 18px;
+}
+
+.btn-sm {
+  font-size: 0.95rem;
+  padding: 8px 14px;
+  border-width: 2.5px;
+  box-shadow: var(--shadow-ink-sm);
+}
+
+/* 카드 박스 */
+.card {
+  background: var(--cream-card);
+  border: var(--border-ink);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-ink);
+}
+
+/* 카테고리 배지 */
+.cat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-display);
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 2.5px solid var(--ink);
+  color: #FFFFFF;
+  font-size: 1rem;
+  line-height: 1.1;
+}
+.cat-badge.cat-snack { background: var(--cat-snack); }
+.cat-badge.cat-drink { background: var(--cat-drink); }
+.cat-badge.cat-ramen { background: var(--cat-ramen); }
+.cat-badge.cat-icecream { background: var(--cat-icecream); }
+
+.product-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+/* 애니메이션 */
+@keyframes popIn {
+  0% { transform: scale(0.75); opacity: 0; }
+  70% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-10px) rotate(-1.5deg); }
+  40% { transform: translateX(10px) rotate(1.5deg); }
+  60% { transform: translateX(-7px) rotate(-1deg); }
+  80% { transform: translateX(7px) rotate(1deg); }
+}
+
+@keyframes pulseUrgent {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+.hidden {
+  display: none !important;
+}

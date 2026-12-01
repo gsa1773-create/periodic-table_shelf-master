@@ -1,0 +1,22 @@
+{
+  "name": "convenience-store-shelf-master",
+  "version": "2.0.0",
+  "description": "중학교 과학 주기율표 단원 도입용 실시간 멀티플레이어 웹 게임 - 편의점 진열대 마스터",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/load-test-30.js"
+  },
+  "dependencies": {
+    "compression": "^1.8.1",
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.3"
+  }
+}
