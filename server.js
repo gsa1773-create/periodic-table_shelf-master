@@ -228,7 +228,7 @@ const initialPrices = generateRandomPriceMap(DEFAULT_GRID_MODE);
 const game = {
   sessionId: createSessionId(),
   gridMode: DEFAULT_GRID_MODE, // '8x4' (32개) | '8x3' (24개)
-  phase: 'lobby', // lobby | intro | stage_ready | playing | round_result | mid_result | stage_result | comparison
+  phase: 'lobby', // lobby | intro | stage_ready | playing | round_result | mid_result | stage_result | comparison | lesson
   stage: null,
   round: 0,
   roundToken: 0,
@@ -376,6 +376,62 @@ function computeStageSummary(stage) {
   };
 }
 
+function computeCombinedRankings() {
+  const entries = [];
+  for (const player of players.values()) {
+    const s1Keys = Object.keys(player.stage1Rounds || {});
+    const s2Keys = Object.keys(player.stage2Rounds || {});
+    if (s1Keys.length === 0 && s2Keys.length === 0 && !player.connected) continue;
+
+    const s1 = computePlayerStageTotal(player, 1, TOTAL_ROUNDS);
+    const s2 = computePlayerStageTotal(player, 2, TOTAL_ROUNDS);
+    const combinedTotalSec = Number((s1.totalSec + s2.totalSec).toFixed(2));
+    const savedSec = Number((s1.totalSec - s2.totalSec).toFixed(2));
+    const reductionPct =
+      s1.totalSec > 0 ? Number(((savedSec / s1.totalSec) * 100).toFixed(1)) : 0;
+
+    entries.push({
+      playerId: player.id,
+      nickname: player.nickname,
+      avatarColor: player.avatarColor,
+      connected: player.connected,
+      stage1TotalSec: s1.totalSec,
+      stage2TotalSec: s2.totalSec,
+      stage1Correct: s1.correctCount,
+      stage2Correct: s2.correctCount,
+      stage1PlayedCount: s1.playedCount,
+      stage2PlayedCount: s2.playedCount,
+      combinedTotalSec,
+      savedSec,
+      reductionPct
+    });
+  }
+
+  const combinedLeaderboard = [...entries]
+    .sort(
+      (a, b) =>
+        a.combinedTotalSec - b.combinedTotalSec ||
+        a.stage2TotalSec - b.stage2TotalSec ||
+        a.nickname.localeCompare(b.nickname)
+    )
+    .map((item, idx) => ({ ...item, rank: idx + 1 }));
+
+  const savedLeaderboard = [...entries]
+    .sort(
+      (a, b) =>
+        b.savedSec - a.savedSec ||
+        a.combinedTotalSec - b.combinedTotalSec ||
+        a.nickname.localeCompare(b.nickname)
+    )
+    .map((item, idx) => ({ ...item, rank: idx + 1 }));
+
+  return {
+    totalPlayers: entries.length,
+    combinedLeaderboard,
+    savedLeaderboard
+  };
+}
+
 function getComparisonData() {
   const s1 = game.stageSnapshots[1] || computeStageSummary(1);
   const s2 = game.stageSnapshots[2] || computeStageSummary(2);
@@ -383,20 +439,47 @@ function getComparisonData() {
   const savedPerPlayerSec = Number((s1.avgPerPlayerSec - s2.avgPerPlayerSec).toFixed(2));
   const reductionPct =
     s1.totalTimeSec > 0 ? Number(((savedTotalSec / s1.totalTimeSec) * 100).toFixed(1)) : 0;
+  const rankings = computeCombinedRankings();
 
   return {
     stage1: s1,
     stage2: s2,
     savedTotalSec,
     savedPerPlayerSec,
-    reductionPct
+    reductionPct,
+    totalRankedPlayers: rankings.totalPlayers,
+    combinedLeaderboard: rankings.combinedLeaderboard,
+    savedLeaderboard: rankings.savedLeaderboard
   };
 }
 
-function computePersonalComparison(player) {
+function computePersonalComparison(player, precomputedComp) {
   if (!player) return null;
+  const comp = precomputedComp || getComparisonData();
+  const foundCombined = comp.combinedLeaderboard.find((item) => item.playerId === player.id);
+  const foundSaved = comp.savedLeaderboard.find((item) => item.playerId === player.id);
+
+  if (foundCombined) {
+    return {
+      nickname: player.nickname,
+      stage1TotalSec: foundCombined.stage1TotalSec,
+      stage2TotalSec: foundCombined.stage2TotalSec,
+      stage1Correct: foundCombined.stage1Correct,
+      stage2Correct: foundCombined.stage2Correct,
+      stage1PlayedCount: foundCombined.stage1PlayedCount,
+      stage2PlayedCount: foundCombined.stage2PlayedCount,
+      combinedTotalSec: foundCombined.combinedTotalSec,
+      combinedRank: foundCombined.rank,
+      savedSec: foundCombined.savedSec,
+      savedRank: foundSaved ? foundSaved.rank : null,
+      reductionPct: foundCombined.reductionPct,
+      totalPlayers: comp.totalRankedPlayers
+    };
+  }
+
   const s1 = computePlayerStageTotal(player, 1, TOTAL_ROUNDS);
   const s2 = computePlayerStageTotal(player, 2, TOTAL_ROUNDS);
+  const combinedTotalSec = Number((s1.totalSec + s2.totalSec).toFixed(2));
   const savedSec = Number((s1.totalSec - s2.totalSec).toFixed(2));
   const reductionPct =
     s1.totalSec > 0 ? Number(((savedSec / s1.totalSec) * 100).toFixed(1)) : 0;
@@ -409,8 +492,12 @@ function computePersonalComparison(player) {
     stage2Correct: s2.correctCount,
     stage1PlayedCount: s1.playedCount,
     stage2PlayedCount: s2.playedCount,
+    combinedTotalSec,
+    combinedRank: null,
     savedSec,
-    reductionPct
+    savedRank: null,
+    reductionPct,
+    totalPlayers: comp.totalRankedPlayers
   };
 }
 
@@ -449,7 +536,7 @@ function buildMasterState() {
   if (game.phase === 'stage_result' && game.stage) {
     stageSummary = game.stageSnapshots[game.stage] || computeStageSummary(game.stage);
   }
-  if (game.phase === 'comparison') {
+  if (game.phase === 'comparison' || game.phase === 'lesson') {
     comparison = getComparisonData();
   }
 
@@ -525,7 +612,7 @@ function buildSharedStudentBase(includeCatalog = true) {
   return base;
 }
 
-function buildStudentState(playerId, sharedBase, precomputedLbMap) {
+function buildStudentState(playerId, sharedBase, precomputedLbInfo, precomputedComp) {
   const base = sharedBase || buildSharedStudentBase(true);
   const player = playerId ? players.get(playerId) : null;
   const myRoundRecord =
@@ -533,11 +620,22 @@ function buildStudentState(playerId, sharedBase, precomputedLbMap) {
       ? getPlayerStageRecords(player, game.stage)[game.round] || null
       : null;
 
+  let myRoundRank = null;
+  const roundTotalPlayers = game.currentRoundResults.length;
+  if (player && (game.phase === 'playing' || game.phase === 'round_result')) {
+    const foundRound = game.currentRoundResults.find((r) => r.playerId === player.id);
+    if (foundRound) {
+      myRoundRank = foundRound.rank;
+    }
+  }
+
   let myStageRank = null;
   let myStageTotalSec = null;
+  let myStageTotalPlayers = 0;
   if (player && game.stage && (game.phase === 'mid_result' || game.phase === 'stage_result')) {
-    if (precomputedLbMap) {
-      const found = precomputedLbMap.get(player.id);
+    if (precomputedLbInfo) {
+      myStageTotalPlayers = precomputedLbInfo.total;
+      const found = precomputedLbInfo.map.get(player.id);
       if (found) {
         myStageRank = found.rank;
         myStageTotalSec = found.totalSec;
@@ -545,6 +643,7 @@ function buildStudentState(playerId, sharedBase, precomputedLbMap) {
     } else {
       const upTo = game.phase === 'mid_result' ? 4 : TOTAL_ROUNDS;
       const lb = computeCumulativeLeaderboard(game.stage, upTo);
+      myStageTotalPlayers = lb.length;
       const found = lb.find((item) => item.playerId === player.id);
       if (found) {
         myStageRank = found.rank;
@@ -554,15 +653,18 @@ function buildStudentState(playerId, sharedBase, precomputedLbMap) {
   }
 
   let myComparison = null;
-  if (player && game.phase === 'comparison') {
-    myComparison = computePersonalComparison(player);
+  if (player && (game.phase === 'comparison' || game.phase === 'lesson')) {
+    myComparison = computePersonalComparison(player, precomputedComp);
   }
 
   return {
     ...base,
     myRoundRecord,
+    myRoundRank,
+    roundTotalPlayers,
     myStageRank,
     myStageTotalSec,
+    myStageTotalPlayers,
     myComparison
   };
 }
@@ -587,17 +689,25 @@ function broadcastAllStatesNow(includeCatalog = true) {
   flushMasterBroadcastNow();
 
   const sharedBase = buildSharedStudentBase(includeCatalog);
-  let lbMap = null;
+  let lbInfo = null;
   if (game.stage && (game.phase === 'mid_result' || game.phase === 'stage_result')) {
     const upTo = game.phase === 'mid_result' ? 4 : TOTAL_ROUNDS;
     const lb = computeCumulativeLeaderboard(game.stage, upTo);
-    lbMap = new Map(lb.map((item) => [item.playerId, item]));
+    lbInfo = {
+      total: lb.length,
+      map: new Map(lb.map((item) => [item.playerId, item]))
+    };
+  }
+
+  let compData = null;
+  if (game.phase === 'comparison' || game.phase === 'lesson') {
+    compData = getComparisonData();
   }
 
   for (const [sockId, pId] of socketToPlayerId.entries()) {
     const sock = io.sockets.sockets.get(sockId);
     if (sock) {
-      sock.emit('student:state', buildStudentState(pId, sharedBase, lbMap));
+      sock.emit('student:state', buildStudentState(pId, sharedBase, lbInfo, compData));
     }
   }
 }
@@ -830,6 +940,12 @@ io.on('connection', (socket) => {
     game.phase = 'comparison';
     broadcastAllStatesNow(false);
     io.to('masters').emit('sound:cue', { type: 'fanfare' });
+  });
+
+  socket.on('master:show_lesson', () => {
+    game.phase = 'lesson';
+    broadcastAllStatesNow(false);
+    io.to('masters').emit('sound:cue', { type: 'mid_result' });
   });
 
   socket.on('master:reset_game', ({ keepPlayers } = {}) => {
@@ -1080,7 +1196,7 @@ io.on('connection', (socket) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log('\n======================================================');
-  console.log('  🏪 편의점 진열대 마스터 (클라우드/웹 멀티플레이어 서버)');
+  console.log('  🏪 편의점 습격: 내 물건 어디 갔어? (클라우드/웹 멀티플레이어 서버)');
   console.log('======================================================');
   console.log(`  ▶ Listening on port : ${PORT}`);
   console.log(`  ▶ 교사(마스터) 화면 : http://localhost:${PORT}/master`);

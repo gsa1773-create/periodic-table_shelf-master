@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>편의점 습격: 내 물건 어디 갔어? — 학생 플레이</title>
+  <link rel="stylesheet" href="/css/theme.css" />
+  <link rel="stylesheet" href="/css/student.css" />
+</head>
+<body class="student-body">
+  <!-- ==================== 1. 닉네임 입장 화면 ==================== -->
+  <section id="viewJoin" class="join-screen">
+    <div class="card join-card">
+      <div class="join-logo">
+        <div class="join-logo-box">7</div>
+        <div style="text-align: left;">
+          <h1 style="margin: 0; font-size: 1.32rem; line-height: 1.2;">편의점 습격: 내 물건 어디 갔어?</h1>
+          <div style="font-size: 0.9rem; color: var(--ink-soft); font-weight: 700;">학교 매점 상품 찾기 대결!</div>
+        </div>
+      </div>
+
+      <div>
+        <span id="joinConnBadge" class="conn-badge">
+          <span class="conn-dot" aria-hidden="true"></span>
+          <span id="joinConnText">서버 연결 중...</span>
+        </span>
+      </div>
+
+      <p style="font-size: 0.96rem; color: var(--ink-soft); font-weight: 700; margin: 2px 0 10px;">
+        닉네임을 입력하고 <strong>참여하기</strong>를 누르면 전체화면으로 전환됩니다.<br />
+        스마트폰을 <strong>가로</strong>로 돌려 플레이해 주세요!
+      </p>
+
+      <input id="inputNickname" class="join-input" type="text" maxlength="12" placeholder="닉네임 (예: 2반 김민수)" autocomplete="off" />
+
+      <div id="colorPicker" class="color-picker-row">
+        <button type="button" class="color-dot selected" data-color="#F47B20" style="background-color: #F47B20;" aria-label="주황"></button>
+        <button type="button" class="color-dot" data-color="#008061" style="background-color: #008061;" aria-label="초록"></button>
+        <button type="button" class="color-dot" data-color="#E61E2A" style="background-color: #E61E2A;" aria-label="빨강"></button>
+        <button type="button" class="color-dot" data-color="#2563EB" style="background-color: #2563EB;" aria-label="파랑"></button>
+        <button type="button" class="color-dot" data-color="#9333EA" style="background-color: #9333EA;" aria-label="보라"></button>
+        <button type="button" class="color-dot" data-color="#EC4899" style="background-color: #EC4899;" aria-label="분홍"></button>
+      </div>
+
+      <div id="joinError" class="join-error"></div>
+
+      <button id="btnJoinStore" type="button" class="btn btn-green btn-lg" style="width: 100%;" disabled>⏳ 서버 연결 중...</button>
+    </div>
+  </section>
+
+  <!-- ==================== 2. 게임 플레이 화면 (24칸 6x4 한 화면) ==================== -->
+  <section id="viewPlay" class="play-shell hidden">
+    <header class="student-hud">
+      <div class="student-hud-stripe"></div>
+      <div class="student-hud-inner">
+        <div class="hud-left-badges">
+          <span id="stuStageBadge" class="mini-pill stage-1">STAGE 1</span>
+          <span id="stuRoundBadge" class="mini-pill">R0/8</span>
+        </div>
+
+        <div id="stuMissionText" class="hud-mission">선생님의 시작을 기다리는 중...</div>
+
+        <div class="hud-right">
+          <div id="stuTimer" class="student-timer">15.0초</div>
+          <button id="btnStuFullscreen" type="button" class="hud-tool-btn" title="전체화면 전환">⛶ 전체</button>
+          <button id="btnStuMute" type="button" class="hud-tool-btn" title="소리 켜기/끄기">🔊</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="play-workspace">
+      <div id="shelfContainer" class="shelf-stage-area">
+        <!-- 스테이지 1: 8x3 (24칸) 또는 8x4 (32칸) 무작위 진열 -->
+        <div id="studentShelfGrid" class="student-shelf-grid rows-3"></div>
+        <!-- 스테이지 2: 가로축(상품 종류 2열씩) + 세로축(가격 저렴함 ↓ 비쌈) -->
+        <div id="studentStage2Board" class="student-stage2-board hidden">
+          <div class="student-price-axis-v">
+            <span>가격<br/>저렴</span>
+            <div class="student-price-arrow"></div>
+            <span>비쌈</span>
+          </div>
+          <div id="studentColumnsGrid" class="student-columns-grid"></div>
+        </div>
+      </div>
+
+      <aside class="cart-rail">
+        <div class="rail-tip-box">
+          👆 상품 터치로<br/>가격 확인 후<br/>담아주세요!
+        </div>
+
+        <div id="cartDropzone" class="cart-dropzone" role="button" tabindex="0" title="여기로 상품을 드래그하거나 탭하세요">
+          <div class="cart-icon">🛒</div>
+          <div class="cart-label">장바구니</div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 상품 확대 정보 팝업 -->
+    <div id="inspectBackdrop" class="inspect-backdrop hidden">
+      <div id="inspectCard" class="inspect-card">
+        <div id="inspectVisual" class="inspect-visual" title="장바구니로 드래그하세요"></div>
+        <div class="inspect-info">
+          <span id="inspectCatBadge" class="cat-badge cat-snack">과자류</span>
+          <div id="inspectName" class="inspect-name">상품 이름</div>
+          <div id="inspectPrice" class="inspect-price">1,000원</div>
+          <div class="inspect-actions">
+            <button id="btnAddToCart" type="button" class="btn btn-green btn-sm" style="flex: 1;">🛒 장바구니 담기</button>
+            <button id="btnCloseInspect" type="button" class="btn btn-cream btn-sm">닫기</button>
+          </div>
+          <div class="inspect-drag-tip">💡 그림을 오른쪽 아래 장바구니로 드래그해도 담겨요!</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="dragGhost" class="drag-ghost hidden">
+      <div id="dragGhostSvg" style="width: 100%; height: 100%;"></div>
+      <div id="dragGhostPrice" class="drag-ghost-price"></div>
+    </div>
+
+    <div id="wrongToast" class="wrong-toast hidden">❌ 다시 찾아보세요!</div>
+    <div id="infoToast" class="info-toast hidden"></div>
+
+    <!-- 대기 / 카운트다운 / 정답 / 소개 / 개인 비교 오버레이 -->
+    <div id="studentOverlay" class="student-overlay hidden">
+      <div id="stuCountdownNum" class="student-countdown-num hidden">3</div>
+
+      <div id="stuStatusCard" class="student-status-card hidden">
+        <div id="stuStatusEmoji" style="font-size: 2.6rem; line-height: 1.1;">🏪</div>
+        <h2 id="stuStatusTitle" style="margin: 4px 0 4px; font-size: 1.55rem;">매점 입장 완료!</h2>
+        <div id="stuRankBadge" class="stu-rank-badge hidden">🏅 전체 0명 중 0위</div>
+        <div id="stuSolvedTimeBig" class="solved-time-big hidden">3.42초!</div>
+        <p id="stuStatusDesc" style="margin: 6px 0 0; font-size: 1.02rem; font-weight: 700; color: var(--ink-soft); line-height: 1.42;">
+          교실 앞 화면을 보면서 선생님이 게임을 시작할 때까지 기다려 주세요!
+        </p>
+      </div>
+
+      <!-- 학생용 게임 소개 (4가지 상품 종류 통일 아이콘 + 규칙 안내) -->
+      <div id="studentIntroCard" class="student-intro-card hidden">
+        <h2 style="margin: 0; font-size: clamp(1.18rem, 2.6vw, 1.6rem);">📖 상품 4종류와 게임 방법을 미리 살펴보세요!</h2>
+        <div id="stuIntroCats" class="stu-intro-cats"></div>
+        <div class="stu-intro-rule-bar">
+          👆 24개 상품 중 원하는 상품을 터치해 <strong>종류와 가격</strong>을 확인한 뒤, <strong>[장바구니 담기]</strong> 하거나 <strong>🛒 장바구니로 드래그</strong>하세요! (제한시간 15초 · 실패 시 20.00초)
+        </div>
+      </div>
+
+      <!-- 학생 개인별 최종 비교 + 통합 순위 & 시간 단축 순위 성적표 -->
+      <div id="personalCompCard" class="personal-comp-card hidden">
+        <div class="personal-comp-header">
+          <h2 id="pCompTitle">🧪 나의 최종 성적표!</h2>
+        </div>
+
+        <div class="personal-comp-grid">
+          <div class="personal-stage-box s1">
+            <div class="pbox-label">🎲 1스테이지 (마구잡이)</div>
+            <div class="pbox-inline-row">
+              <div id="pCompS1Time" class="pbox-time">0.00초</div>
+              <div id="pCompS1Sub" class="pbox-sub">정답 0 / 8</div>
+            </div>
+            <div class="pbox-bar-track">
+              <div id="pCompS1Bar" class="pbox-bar-fill" style="width: 100%;"></div>
+            </div>
+          </div>
+
+          <div class="personal-stage-box s2">
+            <div class="pbox-label">✨ 2스테이지 (체계적)</div>
+            <div class="pbox-inline-row">
+              <div id="pCompS2Time" class="pbox-time">0.00초</div>
+              <div id="pCompS2Sub" class="pbox-sub">정답 0 / 8</div>
+            </div>
+            <div class="pbox-bar-track">
+              <div id="pCompS2Bar" class="pbox-bar-fill" style="width: 50%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="personal-ranks-grid">
+          <div class="personal-rank-box combined">
+            <div class="prank-kicker">🏆 1·2스테이지 최종 합산 순위</div>
+            <div id="pCompCombinedRank" class="prank-rank">최종 통합 1위</div>
+            <div id="pCompCombinedTime" class="prank-value">총 0.00초</div>
+            <div id="pCompCombinedMeta" class="prank-meta">전체 0명 중</div>
+          </div>
+
+          <div class="personal-rank-box saved">
+            <div class="prank-kicker">⚡ 시간 단축 순위</div>
+            <div id="pCompSavedRank" class="prank-rank">시간 단축 1위</div>
+            <div id="pCompSavedBig" class="prank-value">0.00초 단축!</div>
+            <div id="pCompSavedPct" class="prank-meta">약 0.0% 빨라졌어요!</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 학생용 독립 수업 정리 (주기율표 원리 연결) 카드 -->
+      <div id="studentLessonCard" class="student-lesson-card hidden">
+        <div class="stu-lesson-header">
+          <span class="mini-pill stage-2">🔬 중3 과학 · 수업 정리</span>
+          <h2>왜 성질과 순서대로 배치할까? → 주기율표의 탄생!</h2>
+        </div>
+
+        <div class="stu-lesson-grid">
+          <div class="stu-lesson-box b1">
+            <div class="stu-lesson-tag">세로줄 = 족</div>
+            <p>과자·음료처럼 <strong>화학적 성질이 비슷한 원소</strong>를 같은 세로줄(<strong>족</strong>)에 모아요!</p>
+          </div>
+          <div class="stu-lesson-box b2">
+            <div class="stu-lesson-tag">가로줄 = 주기</div>
+            <p>가격 순서처럼 <strong>원자 번호가 커지는 순서</strong>대로 가로줄(<strong>주기</strong>)에 배치해요!</p>
+          </div>
+          <div class="stu-lesson-box b3">
+            <div class="stu-lesson-tag">주기율표의 힘</div>
+            <p>표의 <strong>위치만 보고</strong> 원소의 성질을 한눈에 파악하고, 새 원소까지 <strong>예측</strong>해요!</p>
+          </div>
+        </div>
+
+        <div class="stu-lesson-footer">
+          🏪 종류(세로) × 가격 순서 <strong>⇔</strong> ⚛️ 족(비슷한 성질) × 주기(원자 번호 순서)
+        </div>
+      </div>
+    </div>
+
+    <!-- 세로 모드 회전 안내 오버레이 -->
+    <div id="portraitOverlay" class="portrait-overlay">
+      <div class="portrait-overlay-card">
+        <div class="rotate-phone-icon">📱</div>
+        <h2 style="margin: 0 0 8px; font-size: 1.65rem;">스마트폰을 가로로 돌려주세요!</h2>
+        <p style="margin: 0 0 14px; font-size: 1.04rem; font-weight: 700; color: var(--ink-soft); line-height: 1.5;">
+          가로로 돌리면 16:9 편의점 진열대 상품들이<br />크고 선명하게 한눈에 모두 보여요!
+        </p>
+        <div class="seven-stripe" style="border-radius: 999px; border: 2px solid var(--ink);"></div>
+      </div>
+    </div>
+  </section>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/shared/products.js"></script>
+  <script src="/js/illustrations.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/student.js"></script>
+</body>
+</html>
