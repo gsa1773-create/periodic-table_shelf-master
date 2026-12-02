@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>편의점 진열대 마스터 — 학생 플레이</title>
+  <title>편의점 습격: 내 물건 어디 갔어? — 학생 플레이</title>
   <link rel="stylesheet" href="/css/theme.css" />
   <link rel="stylesheet" href="/css/student.css" />
 </head>
@@ -16,8 +16,8 @@
       <div class="join-logo">
         <div class="join-logo-box">7</div>
         <div style="text-align: left;">
-          <h1 style="margin: 0; font-size: 1.55rem;">편의점 진열대 마스터</h1>
-          <div style="font-size: 0.92rem; color: var(--ink-soft); font-weight: 700;">학교 매점 상품 찾기 대결!</div>
+          <h1 style="margin: 0; font-size: 1.32rem; line-height: 1.2;">편의점 습격: 내 물건 어디 갔어?</h1>
+          <div style="font-size: 0.9rem; color: var(--ink-soft); font-weight: 700;">학교 매점 상품 찾기 대결!</div>
         </div>
       </div>
 
@@ -127,10 +127,11 @@
       <div id="stuCountdownNum" class="student-countdown-num hidden">3</div>
 
       <div id="stuStatusCard" class="student-status-card hidden">
-        <div id="stuStatusEmoji" style="font-size: 3rem; line-height: 1.1;">🏪</div>
-        <h2 id="stuStatusTitle" style="margin: 6px 0 4px; font-size: 1.7rem;">매점 입장 완료!</h2>
+        <div id="stuStatusEmoji" style="font-size: 2.6rem; line-height: 1.1;">🏪</div>
+        <h2 id="stuStatusTitle" style="margin: 4px 0 4px; font-size: 1.55rem;">매점 입장 완료!</h2>
+        <div id="stuRankBadge" class="stu-rank-badge hidden">🏅 전체 0명 중 0위</div>
         <div id="stuSolvedTimeBig" class="solved-time-big hidden">3.42초!</div>
-        <p id="stuStatusDesc" style="margin: 6px 0 0; font-size: 1.08rem; font-weight: 700; color: var(--ink-soft); line-height: 1.45;">
+        <p id="stuStatusDesc" style="margin: 6px 0 0; font-size: 1.02rem; font-weight: 700; color: var(--ink-soft); line-height: 1.42;">
           교실 앞 화면을 보면서 선생님이 게임을 시작할 때까지 기다려 주세요!
         </p>
       </div>
@@ -144,40 +145,77 @@
         </div>
       </div>
 
-      <!-- 학생 개인별 스테이지 1 vs 2 시간 합 비교 카드 -->
+      <!-- 학생 개인별 최종 비교 + 통합 순위 & 시간 단축 순위 성적표 -->
       <div id="personalCompCard" class="personal-comp-card hidden">
         <div class="personal-comp-header">
-          <h2 id="pCompTitle">🧪 나의 진열대 탐색 시간 비교!</h2>
+          <h2 id="pCompTitle">🧪 나의 최종 성적표!</h2>
         </div>
 
         <div class="personal-comp-grid">
           <div class="personal-stage-box s1">
-            <div class="pbox-label">🎲 마구잡이 진열 (스테이지 1)</div>
-            <div id="pCompS1Time" class="pbox-time">0.00초</div>
+            <div class="pbox-label">🎲 1스테이지 (마구잡이)</div>
+            <div class="pbox-inline-row">
+              <div id="pCompS1Time" class="pbox-time">0.00초</div>
+              <div id="pCompS1Sub" class="pbox-sub">정답 0 / 8</div>
+            </div>
             <div class="pbox-bar-track">
               <div id="pCompS1Bar" class="pbox-bar-fill" style="width: 100%;"></div>
             </div>
-            <div id="pCompS1Sub" class="pbox-sub">총 8라운드 합계</div>
           </div>
 
           <div class="personal-stage-box s2">
-            <div class="pbox-label">✨ 체계적 진열 (스테이지 2)</div>
-            <div id="pCompS2Time" class="pbox-time">0.00초</div>
+            <div class="pbox-label">✨ 2스테이지 (체계적)</div>
+            <div class="pbox-inline-row">
+              <div id="pCompS2Time" class="pbox-time">0.00초</div>
+              <div id="pCompS2Sub" class="pbox-sub">정답 0 / 8</div>
+            </div>
             <div class="pbox-bar-track">
               <div id="pCompS2Bar" class="pbox-bar-fill" style="width: 50%;"></div>
             </div>
-            <div id="pCompS2Sub" class="pbox-sub">총 8라운드 합계</div>
           </div>
         </div>
 
-        <div class="personal-saved-banner">
-          <span id="pCompSavedBig" class="personal-saved-big">⚡ 0.00초 단축!</span>
-          <span id="pCompSavedPct" class="personal-saved-pct">0.0% 빨라졌어요!</span>
+        <div class="personal-ranks-grid">
+          <div class="personal-rank-box combined">
+            <div class="prank-kicker">🏆 1·2스테이지 최종 합산 순위</div>
+            <div id="pCompCombinedRank" class="prank-rank">최종 통합 1위</div>
+            <div id="pCompCombinedTime" class="prank-value">총 0.00초</div>
+            <div id="pCompCombinedMeta" class="prank-meta">전체 0명 중</div>
+          </div>
+
+          <div class="personal-rank-box saved">
+            <div class="prank-kicker">⚡ 시간 단축 순위</div>
+            <div id="pCompSavedRank" class="prank-rank">시간 단축 1위</div>
+            <div id="pCompSavedBig" class="prank-value">0.00초 단축!</div>
+            <div id="pCompSavedPct" class="prank-meta">약 0.0% 빨라졌어요!</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 학생용 독립 수업 정리 (주기율표 원리 연결) 카드 -->
+      <div id="studentLessonCard" class="student-lesson-card hidden">
+        <div class="stu-lesson-header">
+          <span class="mini-pill stage-2">🔬 중3 과학 · 수업 정리</span>
+          <h2>왜 성질과 순서대로 배치할까? → 주기율표의 탄생!</h2>
         </div>
 
-        <div class="personal-lesson-note">
-          🔬 성질(상품 종류)과 규칙(가격 순서)에 따라 정리하니 상품을 훨씬 빨리 찾을 수 있죠?<br />
-          수많은 원소도 같은 원리로 정리해 놓은 표가 바로 <strong>주기율표</strong>랍니다!
+        <div class="stu-lesson-grid">
+          <div class="stu-lesson-box b1">
+            <div class="stu-lesson-tag">세로줄 = 족</div>
+            <p>과자·음료처럼 <strong>화학적 성질이 비슷한 원소</strong>를 같은 세로줄(<strong>족</strong>)에 모아요!</p>
+          </div>
+          <div class="stu-lesson-box b2">
+            <div class="stu-lesson-tag">가로줄 = 주기</div>
+            <p>가격 순서처럼 <strong>원자 번호가 커지는 순서</strong>대로 가로줄(<strong>주기</strong>)에 배치해요!</p>
+          </div>
+          <div class="stu-lesson-box b3">
+            <div class="stu-lesson-tag">주기율표의 힘</div>
+            <p>표의 <strong>위치만 보고</strong> 원소의 성질을 한눈에 파악하고, 새 원소까지 <strong>예측</strong>해요!</p>
+          </div>
+        </div>
+
+        <div class="stu-lesson-footer">
+          🏪 종류(세로) × 가격 순서 <strong>⇔</strong> ⚛️ 족(비슷한 성질) × 주기(원자 번호 순서)
         </div>
       </div>
     </div>

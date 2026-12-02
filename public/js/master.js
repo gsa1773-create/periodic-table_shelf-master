@@ -18,7 +18,8 @@
     intro: document.getElementById('viewIntro'),
     game: document.getElementById('viewGame'),
     ceremony: document.getElementById('viewCeremony'),
-    comparison: document.getElementById('viewComparison')
+    comparison: document.getElementById('viewComparison'),
+    lesson: document.getElementById('viewLesson')
   };
 
   const els = {
@@ -27,8 +28,11 @@
     btnFullscreen: document.getElementById('btnFullscreen'),
     btnResetLobby: document.getElementById('btnResetLobby'),
 
-    // 대기실
+    // 대기실 & 상시 QR
     qrImage: document.getElementById('qrImage'),
+    floatingQrRail: document.getElementById('floatingQrRail'),
+    floatingQrCard: document.getElementById('floatingQrCard'),
+    floatingQrImage: document.getElementById('floatingQrImage'),
     joinUrlText: document.getElementById('joinUrlText'),
     serverStatusBar: document.getElementById('serverStatusBar'),
     serverStatusText: document.getElementById('serverStatusText'),
@@ -91,7 +95,7 @@
     btnGoComparison: document.getElementById('btnGoComparison'),
     btnBackToLobbyFromCeremony: document.getElementById('btnBackToLobbyFromCeremony'),
 
-    // 비교 화면
+    // 비교 & 통합 순위 화면
     compS1TotalLabel: document.getElementById('compS1TotalLabel'),
     compS2TotalLabel: document.getElementById('compS2TotalLabel'),
     compS1Bar: document.getElementById('compS1Bar'),
@@ -102,7 +106,16 @@
     compReductionPct: document.getElementById('compReductionPct'),
     compSavedPerPlayer: document.getElementById('compSavedPerPlayer'),
     compPerRoundDiff: document.getElementById('compPerRoundDiff'),
+    compRankingsGrid: document.getElementById('compRankingsGrid'),
+    compCombinedList: document.getElementById('compCombinedList'),
+    compSavedList: document.getElementById('compSavedList'),
     btnPlayAgainKeep: document.getElementById('btnPlayAgainKeep'),
+    btnGoLesson: document.getElementById('btnGoLesson'),
+
+    // 독립 수업 정리 (주기율표 원리) 화면
+    lessonExperimentBanner: document.getElementById('lessonExperimentBanner'),
+    btnLessonBackComp: document.getElementById('btnLessonBackComp'),
+    btnLessonPlayAgainKeep: document.getElementById('btnLessonPlayAgainKeep'),
     btnPlayAgainClear: document.getElementById('btnPlayAgainClear')
   };
 
@@ -169,6 +182,7 @@
       currentJoinUrl = data.joinUrl;
       serverMode = data.mode || 'cloud';
       els.qrImage.src = data.qrDataUrl;
+      if (els.floatingQrImage) els.floatingQrImage.src = data.qrDataUrl;
       els.joinUrlText.textContent = data.joinUrl;
       updateServerStatusUI(socket.connected);
     } catch (e) {
@@ -210,6 +224,17 @@
 
   els.btnMode8x3.addEventListener('click', () => {
     socket.emit('master:set_grid_mode', { gridMode: '8x3' });
+  });
+
+  els.floatingQrCard?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(currentJoinUrl);
+      const badge = els.floatingQrCard.querySelector('.qr-side-badge');
+      if (badge) {
+        badge.textContent = '✅ 주소 복사됨!';
+        setTimeout(() => (badge.textContent = '📱 스캔 입장'), 1500);
+      }
+    } catch (e) {}
   });
 
   els.btnCopyUrl.addEventListener('click', async () => {
@@ -290,10 +315,35 @@
     socket.emit('master:reset_game', { keepPlayers: true });
   });
 
+  els.btnGoLesson.addEventListener('click', () => {
+    Sound.unlock();
+    socket.emit('master:show_lesson');
+  });
+
+  els.btnLessonBackComp.addEventListener('click', () => {
+    socket.emit('master:show_comparison');
+  });
+
+  els.btnLessonPlayAgainKeep.addEventListener('click', () => {
+    socket.emit('master:reset_game', { keepPlayers: true });
+  });
+
   els.btnPlayAgainClear.addEventListener('click', () => {
     if (confirm('모든 학생 명단과 기록을 완전히 초기화할까요?')) {
       socket.emit('master:reset_game', { keepPlayers: false });
     }
+  });
+
+  document.querySelectorAll('.comp-tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.compTab || 'both';
+      document.querySelectorAll('.comp-tab-btn').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+      });
+      if (els.compRankingsGrid) {
+        els.compRankingsGrid.className = `comp-rankings-grid mode-${mode}`;
+      }
+    });
   });
 
   socket.on('connect', () => {
@@ -359,6 +409,11 @@
   function renderAll(state) {
     els.headerStudentCount.textContent = `${state.connectedCount}명`;
 
+    // 대기실(lobby) 외의 모든 진행 화면(소개·스테이지 1·2·중간/최종 결과·비교)에서 상시 QR 표시
+    if (els.floatingQrRail) {
+      els.floatingQrRail.classList.toggle('hidden', state.phase === 'lobby');
+    }
+
     if (state.phase === 'lobby') {
       showOnlyView('lobby');
       stopTimerLoop();
@@ -381,6 +436,12 @@
       showOnlyView('comparison');
       stopTimerLoop();
       renderComparison(state);
+      return;
+    }
+    if (state.phase === 'lesson') {
+      showOnlyView('lesson');
+      stopTimerLoop();
+      renderLessonView(state);
       return;
     }
 
@@ -428,9 +489,8 @@
 
   function renderMissionHtml(m) {
     return `
-      <span class="cat-badge cat-${m.category}" style="vertical-align: middle; margin-right: 6px;">${m.categoryLabel}</span>
-      ${escapeHtml(m.priceBand)} ${escapeHtml(m.categoryLabel)} 중
-      <span class="mission-price-hl">${formatPrice(m.price)}</span>짜리 상품`;
+      <span class="mission-price-hl">${formatPrice(m.price)}</span>짜리
+      <span class="cat-badge cat-${m.category}" style="vertical-align: middle; margin-left: 8px; font-size: 1.45rem; padding: 5px 16px;">${escapeHtml(m.categoryLabel)}</span>`;
   }
 
   function renderGameView(state) {
@@ -738,10 +798,25 @@
     els.btnGoComparison.classList.toggle('hidden', !(!isMid && state.stage === 2));
   }
 
+  function formatMedalRank(rank) {
+    if (rank === 1) return '🥇 1위';
+    if (rank === 2) return '🥈 2위';
+    if (rank === 3) return '🥉 3위';
+    return `${rank}위`;
+  }
+
   function renderComparison(state) {
     const comp = state.comparison;
     if (!comp) return;
-    const { stage1, stage2, savedTotalSec, savedPerPlayerSec, reductionPct } = comp;
+    const {
+      stage1,
+      stage2,
+      savedTotalSec,
+      savedPerPlayerSec,
+      reductionPct,
+      combinedLeaderboard = [],
+      savedLeaderboard = []
+    } = comp;
 
     els.compS1TotalLabel.textContent = `${stage1.totalTimeSec.toFixed(2)}초`;
     els.compS2TotalLabel.textContent = `${stage2.totalTimeSec.toFixed(2)}초`;
@@ -749,15 +824,15 @@
     els.compS2Sub.textContent = `1인 평균 ${stage2.avgPerPlayerSec.toFixed(2)}초 (참여 ${stage2.playerCount}명)`;
 
     const maxVal = Math.max(stage1.totalTimeSec, stage2.totalTimeSec, 1);
-    const h1 = Math.max(14, Math.round((stage1.totalTimeSec / maxVal) * 86));
-    const h2 = Math.max(14, Math.round((stage2.totalTimeSec / maxVal) * 86));
+    const w1 = Math.max(12, Math.round((stage1.totalTimeSec / maxVal) * 100));
+    const w2 = Math.max(12, Math.round((stage2.totalTimeSec / maxVal) * 100));
 
-    els.compS1Bar.style.height = '12%';
-    els.compS2Bar.style.height = '12%';
+    els.compS1Bar.style.width = '10%';
+    els.compS2Bar.style.width = '10%';
     requestAnimationFrame(() => {
       setTimeout(() => {
-        els.compS1Bar.style.height = `${h1}%`;
-        els.compS2Bar.style.height = `${h2}%`;
+        els.compS1Bar.style.width = `${w1}%`;
+        els.compS2Bar.style.width = `${w2}%`;
       }, 60);
     });
 
@@ -771,6 +846,62 @@
 
     els.compSavedPerPlayer.textContent = `${savedPerPlayerSec >= 0 ? '-' : '+'}${Math.abs(savedPerPlayerSec).toFixed(2)}초`;
     els.compPerRoundDiff.textContent = `${stage1.avgPerRoundSec.toFixed(2)}초 → ${stage2.avgPerRoundSec.toFixed(2)}초`;
+
+    if (combinedLeaderboard.length === 0) {
+      els.compCombinedList.innerHTML =
+        '<div style="text-align:center; padding: 28px; color: var(--ink-soft); font-weight: 700;">합산 기록이 없습니다.</div>';
+    } else {
+      els.compCombinedList.innerHTML = combinedLeaderboard
+        .map((p) => {
+          const rankClass = p.rank <= 3 ? `rank-${p.rank}` : '';
+          return `
+            <div class="comp-table-row ${rankClass}">
+              <div class="comp-col-rank">${formatMedalRank(p.rank)}</div>
+              <div class="comp-col-name" title="${escapeHtml(p.nickname)}">${escapeHtml(p.nickname)}</div>
+              <div class="comp-col-stage">${p.stage1TotalSec.toFixed(2)}초</div>
+              <div class="comp-col-stage">${p.stage2TotalSec.toFixed(2)}초</div>
+              <div class="comp-col-main is-combined">${p.combinedTotalSec.toFixed(2)}초</div>
+            </div>`;
+        })
+        .join('');
+    }
+
+    if (savedLeaderboard.length === 0) {
+      els.compSavedList.innerHTML =
+        '<div style="text-align:center; padding: 28px; color: var(--ink-soft); font-weight: 700;">시간 단축 기록이 없습니다.</div>';
+    } else {
+      els.compSavedList.innerHTML = savedLeaderboard
+        .map((p) => {
+          const rankClass = p.rank <= 3 ? `rank-${p.rank}` : '';
+          const savedLabel =
+            p.savedSec > 0
+              ? `-${p.savedSec.toFixed(2)}초`
+              : p.savedSec === 0
+              ? '0.00초'
+              : `+${Math.abs(p.savedSec).toFixed(2)}초`;
+          const valClass = p.savedSec >= 0 ? 'is-saved-pos' : 'is-saved-neg';
+          return `
+            <div class="comp-table-row ${rankClass}">
+              <div class="comp-col-rank">${formatMedalRank(p.rank)}</div>
+              <div class="comp-col-name" title="${escapeHtml(p.nickname)}">${escapeHtml(p.nickname)}</div>
+              <div class="comp-col-stage">${p.stage1TotalSec.toFixed(2)}초</div>
+              <div class="comp-col-stage">${p.stage2TotalSec.toFixed(2)}초</div>
+              <div class="comp-col-main ${valClass}">${savedLabel}</div>
+            </div>`;
+        })
+        .join('');
+    }
+  }
+
+  function renderLessonView(state) {
+    const comp = state.comparison;
+    if (!els.lessonExperimentBanner) return;
+    if (comp && comp.savedTotalSec > 0) {
+      els.lessonExperimentBanner.innerHTML = `💡 방금 우리 반 실험 결과! 체계적 진열대가 마구잡이 진열대보다 <strong>약 ${comp.reductionPct.toFixed(1)}%</strong> 더 빨랐어요! (학급 전체 <strong>${comp.savedTotalSec.toFixed(2)}초</strong> 단축)`;
+    } else {
+      els.lessonExperimentBanner.textContent =
+        '💡 방금 편의점 실험처럼 성질과 순서대로 정리하면 원하는 정보를 순식간에 찾을 수 있어요!';
+    }
   }
 
   function escapeHtml(str) {

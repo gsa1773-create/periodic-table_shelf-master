@@ -324,15 +324,16 @@ body.student-body {
 .mini-pill.stage-1 { background-color: var(--seven-red); color: #FFFFFF; }
 .mini-pill.stage-2 { background-color: var(--seven-green); color: #FFFFFF; }
 
-/* 미션 텍스트 확대 (16:9 732px 폭에서도 가장 긴 미션 문구가 잘리지 않도록 최적화) */
+/* 미션 텍스트 간결화("[가격]원짜리 [상품종류]")에 맞춰 크고 굵게 강조 */
 .hud-mission {
   -webkit-flex: 1;
   flex: 1;
   min-width: 0;
   text-align: center;
   font-family: var(--font-display);
-  font-size: clamp(0.9rem, 2.05vw, 1.38rem);
-  line-height: 1.2;
+  font-size: clamp(1.12rem, 2.75vw, 1.65rem);
+  font-weight: 700;
+  line-height: 1.15;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -340,8 +341,29 @@ body.student-body {
   border: 2.5px solid var(--ink);
   border-radius: 10px;
   -webkit-border-radius: 10px;
-  padding: 4px 8px;
+  padding: 4px 10px;
 }
+
+.hud-mission .mission-price-em {
+  color: var(--seven-red);
+  font-size: 1.1em;
+}
+
+.hud-mission .mission-cat-em {
+  display: inline-block;
+  padding: 1px 9px;
+  margin-left: 4px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  color: #FFFFFF;
+  font-size: 0.92em;
+  vertical-align: baseline;
+}
+
+.hud-mission .mission-cat-em.cat-snack { background-color: var(--cat-snack); }
+.hud-mission .mission-cat-em.cat-drink { background-color: var(--cat-drink); }
+.hud-mission .mission-cat-em.cat-ramen { background-color: var(--cat-ramen); }
+.hud-mission .mission-cat-em.cat-icecream { background-color: var(--cat-icecream); }
 
 .hud-mission strong {
   color: var(--seven-red);
@@ -865,23 +887,44 @@ body.student-body {
   border-radius: 24px;
   -webkit-border-radius: 24px;
   box-shadow: 0 8px 0 var(--ink);
-  padding: clamp(16px, 3dvh, 26px) clamp(20px, 3.5vw, 32px);
+  padding: clamp(14px, 2.8dvh, 24px) clamp(18px, 3.2vw, 30px);
   text-align: center;
-  max-width: 470px;
+  max-width: 500px;
   width: 100%;
   animation: popIn 0.2s ease-out;
+}
+
+.stu-rank-badge {
+  display: inline-block;
+  margin: 6px auto 4px;
+  padding: 5px 16px;
+  border-radius: 999px;
+  -webkit-border-radius: 999px;
+  border: 2.5px solid var(--ink);
+  background-color: #FEF3C7;
+  background-image: linear-gradient(90deg, #FEF3C7 0%, #FDE68A 100%);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 2.5vw, 1.38rem);
+  box-shadow: 0 3px 0 rgba(74, 46, 27, 0.2);
+}
+
+.stu-rank-badge.is-penalty {
+  background-color: #FEE2E2;
+  background-image: none;
+  color: var(--seven-red);
 }
 
 .personal-comp-card {
   background-color: var(--cream-card);
   background-image: linear-gradient(180deg, #FFFDF8 0%, #FFF5E4 100%);
   border: 4px solid var(--ink);
-  border-radius: 24px;
-  -webkit-border-radius: 24px;
+  border-radius: 22px;
+  -webkit-border-radius: 22px;
   box-shadow: 0 8px 0 var(--ink);
-  padding: clamp(10px, 2.4dvh, 20px) clamp(14px, 2.8vw, 26px);
+  padding: clamp(9px, 2dvh, 18px) clamp(12px, 2.4vw, 22px);
   width: 100%;
-  max-width: 680px;
+  max-width: 700px;
   max-height: 92dvh;
   overflow-y: auto;
   text-align: center;
@@ -896,45 +939,56 @@ body.student-body {
   -webkit-justify-content: center;
   justify-content: center;
   gap: 8px;
-  margin-bottom: clamp(6px, 1.6dvh, 12px);
+  margin-bottom: clamp(6px, 1.4dvh, 10px);
 }
 
 .personal-comp-header h2 {
   margin: 0;
-  font-size: clamp(1.25rem, 2.8vw, 1.75rem);
+  font-size: clamp(1.18rem, 2.6vw, 1.62rem);
   color: var(--ink);
 }
 
 .personal-comp-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: clamp(8px, 1.8vw, 14px);
-  margin-bottom: clamp(8px, 1.8dvh, 12px);
+  gap: clamp(8px, 1.6vw, 12px);
+  margin-bottom: clamp(8px, 1.6dvh, 12px);
 }
 
 .personal-stage-box {
   background-color: #FFFFFF;
-  border: 3px solid var(--ink);
-  border-radius: 16px;
-  -webkit-border-radius: 16px;
-  padding: clamp(8px, 1.8dvh, 14px) 10px;
-  box-shadow: 0 3px 0 rgba(74, 46, 27, 0.16);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  -webkit-border-radius: 14px;
+  padding: clamp(6px, 1.4dvh, 10px) 11px;
+  box-shadow: 0 3px 0 rgba(74, 46, 27, 0.14);
+  text-align: left;
 }
 
-.personal-stage-box.s1 { border-top: 7px solid var(--seven-red); }
-.personal-stage-box.s2 { border-top: 7px solid var(--seven-green); }
+.personal-stage-box.s1 { border-top: 6px solid var(--seven-red); }
+.personal-stage-box.s2 { border-top: 6px solid var(--seven-green); }
 
 .pbox-label {
   font-family: var(--font-display);
-  font-size: clamp(0.88rem, 1.75vw, 1.1rem);
+  font-size: clamp(0.82rem, 1.55vw, 0.98rem);
   color: var(--ink-soft);
+}
+
+.pbox-inline-row {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: baseline;
+  align-items: baseline;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 2px 0;
 }
 
 .pbox-time {
   font-family: var(--font-display);
-  font-size: clamp(1.65rem, 4vw, 2.35rem);
-  line-height: 1.15;
-  margin: 3px 0;
+  font-size: clamp(1.38rem, 3.2vw, 1.95rem);
+  line-height: 1.1;
 }
 
 .personal-stage-box.s1 .pbox-time { color: var(--seven-red); }
@@ -942,12 +996,12 @@ body.student-body {
 
 .pbox-bar-track {
   width: 100%;
-  height: 10px;
+  height: 8px;
   background-color: rgba(74, 46, 27, 0.12);
   border: 1.5px solid var(--ink);
   border-radius: 999px;
   overflow: hidden;
-  margin: 5px 0 4px;
+  margin-top: 4px;
 }
 
 .pbox-bar-fill {
@@ -960,56 +1014,159 @@ body.student-body {
 .personal-stage-box.s2 .pbox-bar-fill { background-color: var(--seven-green); }
 
 .pbox-sub {
-  font-size: clamp(0.82rem, 1.45vw, 0.96rem);
+  font-size: clamp(0.76rem, 1.35vw, 0.9rem);
   font-weight: 700;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+/* 최종 통합 순위 & 시간 단축 순위 2열 성적표 카드 */
+.personal-ranks-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(8px, 1.6vw, 12px);
+}
+
+.personal-rank-box {
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  -webkit-border-radius: 16px;
+  padding: clamp(8px, 1.8dvh, 14px) 10px;
+  box-shadow: 0 4px 0 rgba(74, 46, 27, 0.18);
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 2px;
+}
+
+.personal-rank-box.combined {
+  background-color: #FFF7ED;
+  background-image: linear-gradient(180deg, #FFFDF8 0%, #FFEDD5 100%);
+  border-top: 7px solid var(--seven-orange);
+}
+
+.personal-rank-box.saved {
+  background-color: #ECFDF5;
+  background-image: linear-gradient(180deg, #FFFDF8 0%, #D1FAE5 100%);
+  border-top: 7px solid var(--seven-green);
+}
+
+.prank-kicker {
+  font-family: var(--font-display);
+  font-size: clamp(0.8rem, 1.5vw, 0.96rem);
   color: var(--ink-soft);
 }
 
-.personal-saved-banner {
-  background-color: #FEF3C7;
-  background-image: linear-gradient(90deg, #FEF3C7 0%, #FDE68A 100%);
-  border: 3px solid var(--ink);
-  border-radius: 14px;
-  -webkit-border-radius: 14px;
-  padding: clamp(7px, 1.5dvh, 11px) 14px;
-  margin-bottom: clamp(7px, 1.5dvh, 11px);
-  display: -webkit-flex;
-  display: flex;
-  -webkit-align-items: center;
-  align-items: center;
-  -webkit-justify-content: center;
-  justify-content: center;
-  gap: 10px;
-  -webkit-flex-wrap: wrap;
-  flex-wrap: wrap;
+.prank-rank {
+  font-family: var(--font-display);
+  font-size: clamp(1.22rem, 2.8vw, 1.68rem);
+  color: var(--ink);
+  line-height: 1.15;
 }
 
-.personal-saved-big {
+.prank-value {
   font-family: var(--font-display);
-  font-size: clamp(1.38rem, 3.2vw, 1.98rem);
+  font-size: clamp(1.32rem, 3vw, 1.85rem);
+  line-height: 1.1;
+}
+
+.personal-rank-box.combined .prank-value { color: var(--seven-orange); }
+.personal-rank-box.saved .prank-value { color: var(--seven-green); }
+
+.prank-meta {
+  font-family: var(--font-display);
+  font-size: clamp(0.76rem, 1.4vw, 0.92rem);
+  color: var(--ink-soft);
+  background-color: #FFFFFF;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 1px 10px;
+  margin-top: 2px;
+}
+
+/* 학생용 독립 수업 정리 (주기율표 원리 연결) 카드 */
+.student-lesson-card {
+  background-color: #FFFDF8;
+  background-image: linear-gradient(180deg, #FFFDF8 0%, #E8F7F2 100%);
+  border: 4px solid var(--ink);
+  border-radius: 22px;
+  -webkit-border-radius: 22px;
+  box-shadow: 0 8px 0 var(--ink);
+  padding: clamp(10px, 2.2dvh, 18px) clamp(12px, 2.4vw, 22px);
+  width: 100%;
+  max-width: 720px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  text-align: center;
+  animation: popIn 0.25s ease-out;
+}
+
+.stu-lesson-header h2 {
+  margin: 6px 0 10px;
+  font-size: clamp(1.12rem, 2.5vw, 1.55rem);
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.stu-lesson-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(6px, 1.3vw, 10px);
+  margin-bottom: clamp(8px, 1.6dvh, 12px);
+}
+
+.stu-lesson-box {
+  background-color: #FFFFFF;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  -webkit-border-radius: 14px;
+  padding: clamp(7px, 1.5dvh, 12px) 9px;
+  text-align: left;
+}
+
+.stu-lesson-box.b1 { border-top: 6px solid var(--seven-orange); }
+.stu-lesson-box.b2 { border-top: 6px solid var(--seven-green); }
+.stu-lesson-box.b3 { border-top: 6px solid var(--cat-icecream); }
+
+.stu-lesson-tag {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: clamp(0.78rem, 1.5vw, 0.96rem);
+  background-color: var(--cream-warm);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 2px 9px;
+  margin-bottom: 5px;
+  color: var(--ink);
+}
+
+.stu-lesson-box p {
+  margin: 0;
+  font-size: clamp(0.78rem, 1.55vw, 0.96rem);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.stu-lesson-box strong {
   color: var(--seven-red);
 }
 
-.personal-saved-pct {
-  font-family: var(--font-display);
-  font-size: clamp(0.98rem, 2vw, 1.24rem);
-  color: var(--seven-green);
-  background-color: #FFFFFF;
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-  padding: 2px 11px;
-}
-
-.personal-lesson-note {
-  background-color: #ECFDF5;
+.stu-lesson-footer {
+  background-color: #FEF3C7;
   border: 2.5px solid var(--ink);
   border-radius: 12px;
-  -webkit-border-radius: 12px;
-  padding: clamp(7px, 1.4dvh, 10px) 12px;
-  font-size: clamp(0.88rem, 1.65vw, 1.06rem);
-  font-weight: 700;
-  line-height: 1.42;
+  padding: clamp(6px, 1.3dvh, 9px) 12px;
+  font-family: var(--font-display);
+  font-size: clamp(0.84rem, 1.7vw, 1.04rem);
   color: var(--ink);
+}
+
+.stu-lesson-footer strong {
+  color: var(--seven-red);
 }
 
 .student-intro-card {

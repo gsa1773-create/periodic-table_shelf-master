@@ -188,8 +188,7 @@
   }
 
   function createMissionText(product) {
-    const band = getPriceBandText(product.price);
-    return `${band} ${product.categoryLabel} 중 ${formatPrice(product.price)}짜리 상품`;
+    return `${formatPrice(product.price)}짜리 ${product.categoryLabel}`;
   }
 
   // Stage 1: 선택된 규격의 상품(32개 또는 24개) 완전 랜덤 배치

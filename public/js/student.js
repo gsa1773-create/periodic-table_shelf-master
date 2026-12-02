@@ -60,6 +60,7 @@
     stuStatusCard: document.getElementById('stuStatusCard'),
     stuStatusEmoji: document.getElementById('stuStatusEmoji'),
     stuStatusTitle: document.getElementById('stuStatusTitle'),
+    stuRankBadge: document.getElementById('stuRankBadge'),
     stuSolvedTimeBig: document.getElementById('stuSolvedTimeBig'),
     stuStatusDesc: document.getElementById('stuStatusDesc'),
 
@@ -74,8 +75,14 @@
     pCompS2Bar: document.getElementById('pCompS2Bar'),
     pCompS1Sub: document.getElementById('pCompS1Sub'),
     pCompS2Sub: document.getElementById('pCompS2Sub'),
+    pCompCombinedRank: document.getElementById('pCompCombinedRank'),
+    pCompCombinedTime: document.getElementById('pCompCombinedTime'),
+    pCompCombinedMeta: document.getElementById('pCompCombinedMeta'),
+    pCompSavedRank: document.getElementById('pCompSavedRank'),
     pCompSavedBig: document.getElementById('pCompSavedBig'),
-    pCompSavedPct: document.getElementById('pCompSavedPct')
+    pCompSavedPct: document.getElementById('pCompSavedPct'),
+
+    studentLessonCard: document.getElementById('studentLessonCard')
   };
 
   let myProfile = loadProfile();
@@ -496,6 +503,10 @@
     renderOverlayAndSyncTimer(state);
   }
 
+  function formatStudentMissionHtml(m) {
+    return `<strong class="mission-price-em">${formatPrice(m.price)}</strong>짜리 <span class="mission-cat-em cat-${m.category}">${escapeHtml(m.categoryLabel)}</span>`;
+  }
+
   function renderHUD(state) {
     const isStage2 = state.stage === 2;
     if (state.stage) {
@@ -513,9 +524,11 @@
     }
 
     if (state.phase === 'round_result' && state.mission) {
-      els.stuMissionText.innerHTML = `${escapeHtml(state.mission.priceBand)} ${escapeHtml(state.mission.categoryLabel)} 중 <strong>${formatPrice(state.mission.price)}</strong>`;
+      els.stuMissionText.innerHTML = formatStudentMissionHtml(state.mission);
     } else if (state.phase === 'comparison') {
-      els.stuMissionText.textContent = '🧪 나의 스테이지 1 vs 2 기록 비교 결과!';
+      els.stuMissionText.textContent = '🧪 나의 1·2스테이지 최종 성적표 & 통합 순위!';
+    } else if (state.phase === 'lesson') {
+      els.stuMissionText.textContent = '🔬 수업 정리: 주기율표의 탄생과 중요성';
     } else if (state.phase === 'intro') {
       els.stuMissionText.textContent = '📖 상품 4종류와 게임 규칙을 확인하세요!';
     } else if (state.phase !== 'playing') {
@@ -816,19 +829,40 @@
     els.stuStatusCard.classList.add('hidden');
     els.studentIntroCard.classList.add('hidden');
     els.personalCompCard.classList.add('hidden');
+    els.studentLessonCard.classList.add('hidden');
+  }
+
+  function rankEmoji(rank) {
+    if (rank === 1) return '🥇';
+    if (rank === 2) return '🥈';
+    if (rank === 3) return '🥉';
+    return '🏅';
+  }
+
+  function setStatusRankBadge(text, isPenalty = false) {
+    if (!els.stuRankBadge) return;
+    if (!text) {
+      els.stuRankBadge.classList.add('hidden');
+      els.stuRankBadge.classList.remove('is-penalty');
+      return;
+    }
+    els.stuRankBadge.textContent = text;
+    els.stuRankBadge.classList.toggle('is-penalty', isPenalty);
+    els.stuRankBadge.classList.remove('hidden');
   }
 
   function showSolvedFeedback(timeSec, confirmed = true) {
     els.studentOverlay.classList.remove('hidden');
     hideAllOverlayCards();
     els.stuStatusCard.classList.remove('hidden');
+    setStatusRankBadge('');
     els.stuStatusEmoji.textContent = '🧾';
     els.stuStatusTitle.textContent = '삑! 담기 완료!';
     els.stuSolvedTimeBig.style.color = 'var(--seven-green)';
     els.stuSolvedTimeBig.textContent = `${Number(timeSec).toFixed(2)}초!`;
     els.stuSolvedTimeBig.classList.remove('hidden');
     els.stuStatusDesc.textContent = confirmed
-      ? '기록 저장 완료! 다른 친구들이 마칠 때까지 잠시만 기다려 주세요.'
+      ? '기록 저장 완료! 라운드가 끝나면 이번 라운드 순위가 바로 표시됩니다.'
       : '기록을 서버에 저장하는 중... 잠시만 기다려 주세요!';
   }
 
@@ -838,11 +872,11 @@
     els.personalCompCard.classList.remove('hidden');
 
     const name = comp.nickname || myProfile?.nickname || '나';
-    els.pCompTitle.textContent = `🧪 ${name}님의 스테이지 1 vs 2 시간 비교!`;
+    els.pCompTitle.textContent = `🧪 ${name}님의 최종 성적표!`;
     els.pCompS1Time.textContent = `${comp.stage1TotalSec.toFixed(2)}초`;
     els.pCompS2Time.textContent = `${comp.stage2TotalSec.toFixed(2)}초`;
-    els.pCompS1Sub.textContent = `정답 ${comp.stage1Correct} / 8라운드`;
-    els.pCompS2Sub.textContent = `정답 ${comp.stage2Correct} / 8라운드`;
+    els.pCompS1Sub.textContent = `정답 ${comp.stage1Correct} / 8`;
+    els.pCompS2Sub.textContent = `정답 ${comp.stage2Correct} / 8`;
 
     const maxSec = Math.max(comp.stage1TotalSec, comp.stage2TotalSec, 1);
     const w1 = Math.max(12, Math.round((comp.stage1TotalSec / maxSec) * 100));
@@ -850,20 +884,52 @@
     els.pCompS1Bar.style.width = `${w1}%`;
     els.pCompS2Bar.style.width = `${w2}%`;
 
-    if (comp.savedSec > 0) {
-      els.pCompSavedBig.textContent = `⚡ ${comp.savedSec.toFixed(2)}초 단축!`;
-      els.pCompSavedPct.textContent = `약 ${comp.reductionPct.toFixed(1)}% 더 빨라졌어요!`;
-    } else if (comp.savedSec === 0) {
-      els.pCompSavedBig.textContent = `⏱️ 두 스테이지 기록 동일!`;
-      els.pCompSavedPct.textContent = `차이 0.00초`;
+    const totalPlayers = comp.totalPlayers || 0;
+    const combinedTotal = typeof comp.combinedTotalSec === 'number'
+      ? comp.combinedTotalSec
+      : Number((comp.stage1TotalSec + comp.stage2TotalSec).toFixed(2));
+
+    if (comp.combinedRank) {
+      els.pCompCombinedRank.textContent = `${rankEmoji(comp.combinedRank)} 최종 통합 ${comp.combinedRank}위`;
+      els.pCompCombinedMeta.textContent = totalPlayers > 0 ? `전체 ${totalPlayers}명 중` : '1·2스테이지 합산';
     } else {
-      els.pCompSavedBig.textContent = `⏱️ ${Math.abs(comp.savedSec).toFixed(2)}초 차이`;
-      els.pCompSavedPct.textContent = `규칙을 익히면 훨씬 빨라져요!`;
+      els.pCompCombinedRank.textContent = '1·2스테이지 합산';
+      els.pCompCombinedMeta.textContent = '기록 집계';
+    }
+    els.pCompCombinedTime.textContent = `총 ${combinedTotal.toFixed(2)}초`;
+
+    if (comp.savedRank) {
+      els.pCompSavedRank.textContent = `${rankEmoji(comp.savedRank)} 시간 단축 ${comp.savedRank}위`;
+    } else {
+      els.pCompSavedRank.textContent = '시간 단축 기록';
+    }
+
+    if (comp.savedSec > 0) {
+      els.pCompSavedBig.textContent = `${comp.savedSec.toFixed(2)}초 단축!`;
+      els.pCompSavedPct.textContent = totalPlayers > 0
+        ? `전체 ${totalPlayers}명 중 · ${comp.reductionPct.toFixed(1)}% 빨라짐`
+        : `약 ${comp.reductionPct.toFixed(1)}% 빨라졌어요!`;
+    } else if (comp.savedSec === 0) {
+      els.pCompSavedBig.textContent = `0.00초 (동일)`;
+      els.pCompSavedPct.textContent = totalPlayers > 0 ? `전체 ${totalPlayers}명 중` : '차이 없음';
+    } else {
+      els.pCompSavedBig.textContent = `+${Math.abs(comp.savedSec).toFixed(2)}초 차이`;
+      els.pCompSavedPct.textContent = '규칙을 익히면 훨씬 빨라져요!';
     }
   }
 
   function renderOverlayAndSyncTimer(state) {
-    const { phase, myRoundRecord, stage, myComparison } = state;
+    const {
+      phase,
+      myRoundRecord,
+      myRoundRank,
+      roundTotalPlayers,
+      myStageRank,
+      myStageTotalSec,
+      myStageTotalPlayers,
+      stage,
+      myComparison
+    } = state;
 
     if (phase === 'playing') {
       const roundKey = `${state.stage}-${state.round}-${state.readyEndTime}`;
@@ -871,7 +937,6 @@
         activeRoundKey = roundKey;
         lastCountdownNumShown = null;
         roundStartRevealed = false;
-        // 새 라운드 시작 시 이전 스테이지 완료/결과 오버레이 강제 초기화!
         hideAllOverlayCards();
         els.studentOverlay.classList.add('hidden');
       }
@@ -892,10 +957,18 @@
       return;
     }
 
+    if (phase === 'lesson') {
+      els.studentOverlay.classList.remove('hidden');
+      hideAllOverlayCards();
+      els.studentLessonCard.classList.remove('hidden');
+      return;
+    }
+
     els.studentOverlay.classList.remove('hidden');
     hideAllOverlayCards();
     els.stuStatusCard.classList.remove('hidden');
     els.stuSolvedTimeBig.classList.add('hidden');
+    setStatusRankBadge('');
 
     if (phase === 'lobby') {
       els.stuStatusEmoji.textContent = '🏪';
@@ -912,29 +985,57 @@
           : `${spec.total}개 상품이 랜덤 배치되었어요! 상품을 터치해 가격을 확인하고 장바구니에 담으세요! (제한시간 15초)`;
     } else if (phase === 'round_result') {
       if (myRoundRecord && !myRoundRecord.isPenalty) {
-        els.stuStatusEmoji.textContent = '🎉';
+        els.stuStatusEmoji.textContent = myRoundRank && myRoundRank <= 3 ? rankEmoji(myRoundRank) : '🎉';
         els.stuStatusTitle.textContent = `라운드 ${state.round} 완료!`;
+        if (myRoundRank && roundTotalPlayers > 0) {
+          setStatusRankBadge(`${rankEmoji(myRoundRank)} 이번 라운드: 전체 ${roundTotalPlayers}명 중 ${myRoundRank}위`, false);
+        }
         els.stuSolvedTimeBig.style.color = 'var(--seven-green)';
         els.stuSolvedTimeBig.textContent = `${myRoundRecord.timeSec.toFixed(2)}초!`;
         els.stuSolvedTimeBig.classList.remove('hidden');
-        els.stuStatusDesc.textContent = '교실 앞 화면에서 이번 라운드 결과를 확인하세요!';
+        els.stuStatusDesc.textContent = '교실 앞 화면에서 전체 라운드 결과도 확인해 보세요!';
+      } else if (!myRoundRecord) {
+        els.stuStatusEmoji.textContent = '🏪';
+        els.stuStatusTitle.textContent = `${myProfile?.nickname || '학생'}님 합류 완료!`;
+        els.stuStatusDesc.textContent = '다음 라운드가 시작되면 바로 함께 참여할 수 있어요!';
       } else {
-        const penTime = myRoundRecord ? myRoundRecord.timeSec : 20.0;
+        const penTime = myRoundRecord.timeSec;
         els.stuStatusEmoji.textContent = '⏰';
-        els.stuStatusTitle.textContent = '아쉬워요, 시간 초과!';
+        els.stuStatusTitle.textContent = `라운드 ${state.round} 시간 초과`;
+        if (myRoundRank && roundTotalPlayers > 0) {
+          setStatusRankBadge(`⏰ 이번 라운드: 전체 ${roundTotalPlayers}명 중 ${myRoundRank}위`, true);
+        }
         els.stuSolvedTimeBig.style.color = 'var(--seven-red)';
         els.stuSolvedTimeBig.textContent = `${penTime.toFixed(2)}초`;
         els.stuSolvedTimeBig.classList.remove('hidden');
         els.stuStatusDesc.textContent = '실패 페널티(20.00초)가 적용되었어요. 다음 라운드 파이팅!';
       }
     } else if (phase === 'mid_result') {
-      els.stuStatusEmoji.textContent = '🔥';
-      els.stuStatusTitle.textContent = '1~4라운드 중간 순위 공개 중!';
-      els.stuStatusDesc.textContent = '교실 앞 큰 화면을 주목해 주세요!';
+      els.stuStatusEmoji.textContent = myStageRank && myStageRank <= 3 ? rankEmoji(myStageRank) : '🔥';
+      els.stuStatusTitle.textContent = '1~4라운드 중간 순위 발표!';
+      if (myStageRank && typeof myStageTotalSec === 'number') {
+        const totalTxt = myStageTotalPlayers > 0 ? `전체 ${myStageTotalPlayers}명 중 ${myStageRank}위` : `${myStageRank}위`;
+        setStatusRankBadge(`${rankEmoji(myStageRank)} 나의 중간 순위: ${totalTxt}`, false);
+        els.stuSolvedTimeBig.style.color = 'var(--seven-orange)';
+        els.stuSolvedTimeBig.textContent = `누적 ${myStageTotalSec.toFixed(2)}초`;
+        els.stuSolvedTimeBig.classList.remove('hidden');
+        els.stuStatusDesc.textContent = '1~4라운드 누적 시간 합계입니다! 교실 앞 화면도 확인해 보세요!';
+      } else {
+        els.stuStatusDesc.textContent = '교실 앞 큰 화면을 주목해 주세요! 5라운드부터 바로 참여할 수 있어요.';
+      }
     } else if (phase === 'stage_result') {
-      els.stuStatusEmoji.textContent = '🏆';
-      els.stuStatusTitle.textContent = `스테이지 ${stage} 시상식 진행 중!`;
-      els.stuStatusDesc.textContent = '교실 앞 큰 화면에서 최종 순위를 확인해 주세요!';
+      els.stuStatusEmoji.textContent = myStageRank === 1 ? '👑' : myStageRank && myStageRank <= 3 ? rankEmoji(myStageRank) : '🏆';
+      els.stuStatusTitle.textContent = `스테이지 ${stage} 최종 순위 발표!`;
+      if (myStageRank && typeof myStageTotalSec === 'number') {
+        const totalTxt = myStageTotalPlayers > 0 ? `전체 ${myStageTotalPlayers}명 중 ${myStageRank}위` : `${myStageRank}위`;
+        setStatusRankBadge(`${rankEmoji(myStageRank)} 나의 최종 순위: ${totalTxt}`, false);
+        els.stuSolvedTimeBig.style.color = 'var(--seven-green)';
+        els.stuSolvedTimeBig.textContent = `누적 ${myStageTotalSec.toFixed(2)}초`;
+        els.stuSolvedTimeBig.classList.remove('hidden');
+        els.stuStatusDesc.textContent = '1~8라운드 최종 누적 시간 합계입니다! 교실 앞 시상식을 함께 보아요!';
+      } else {
+        els.stuStatusDesc.textContent = '교실 앞 큰 화면에서 최종 순위를 확인해 주세요!';
+      }
     } else if (phase === 'comparison') {
       els.stuStatusEmoji.textContent = '🧪';
       els.stuStatusTitle.textContent = '스테이지 1 vs 2 결과 비교 중!';
@@ -984,7 +1085,7 @@
         if (!roundStartRevealed) {
           roundStartRevealed = true;
           if (mission) {
-            els.stuMissionText.innerHTML = `${escapeHtml(mission.priceBand)} ${escapeHtml(mission.categoryLabel)} 중 <strong>${formatPrice(mission.price)}</strong>`;
+            els.stuMissionText.innerHTML = formatStudentMissionHtml(mission);
           }
           Sound.playRoundStart();
         }
